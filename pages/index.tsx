@@ -336,24 +336,39 @@ export default function Home({ offer }: HomeProps) {
 
   return (
     <main className="page-shell mx-auto min-h-screen max-w-6xl space-y-8 px-6 py-10">
+      <nav
+        aria-label="Startseiten-Navigation"
+        className="surface-card flex flex-wrap items-center justify-center gap-2 rounded-box p-2 sm:justify-end"
+      >
+        <a className="btn btn-ghost btn-sm" href="#preise">
+          Preise
+        </a>
+        <a className="btn btn-ghost btn-sm" href="#funktionen">
+          Funktionen
+        </a>
+        <a className="btn btn-ghost btn-sm" href="#faq">
+          FAQ
+        </a>
+      </nav>
+
       <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="landing-copy max-w-xl space-y-6">
-        <div className="badge badge-outline px-4 py-3 text-primary">Bonsai Tracker</div>
-        <h1 className="text-5xl font-bold leading-tight">Behalte Pflege, Entwicklung und Fotos deiner Bonsai übersichtlich an einem Ort.</h1>
-        <p className="text-lg text-base-content/70">
-          Verwalte deine Sammlung und halte fest, wann du gegossen, gedüngt, umgetopft oder geschnitten hast. So bleibt die Entwicklung jedes Baums nachvollziehbar, mit Notizen und Bildern direkt dabei.
-        </p>
-        {status === "authenticated" && session ? (
-          <div className="flex flex-wrap gap-3">
-            <Link href="/dashboard" className="btn btn-primary">
-              Zum Dashboard
-            </Link>
-            <button className="btn btn-outline" onClick={() => void signOut()}>
-              Logout
-            </button>
-          </div>
-        ) : null}
-      </section>
+        <section className="landing-copy max-w-xl space-y-6">
+          <div className="badge badge-outline px-4 py-3 text-primary">Bonsai Tracker</div>
+          <h1 className="text-5xl font-bold leading-tight">Behalte Pflege, Entwicklung und Fotos deiner Bonsai übersichtlich an einem Ort.</h1>
+          <p className="text-lg text-base-content/70">
+            Verwalte deine Sammlung und halte fest, wann du gegossen, gedüngt, umgetopft oder geschnitten hast. So bleibt die Entwicklung jedes Baums nachvollziehbar, mit Notizen und Bildern direkt dabei.
+          </p>
+          {status === "authenticated" && session ? (
+            <div className="flex flex-wrap gap-3">
+              <Link href="/dashboard" className="btn btn-primary">
+                Zum Dashboard
+              </Link>
+              <button className="btn btn-outline" onClick={() => void signOut()}>
+                Logout
+              </button>
+            </div>
+          ) : null}
+        </section>
 
       <section className="surface-card card w-full max-w-lg">
         <div className="card-body">
@@ -489,10 +504,40 @@ export default function Home({ offer }: HomeProps) {
             ) : null}
           </div>
         </div>
-      </section>
+        </section>
       </div>
 
-      <section className="surface-card card">
+      <section id="funktionen" className="homepage-section surface-section rounded-box p-6 sm:p-8">
+        <div className="max-w-3xl space-y-3">
+          <div className="badge badge-outline">Funktionen</div>
+          <h2 className="text-3xl font-bold">Alles Wichtige zu deinen Bonsai an einem Ort</h2>
+          <p className="text-base-content/70">
+            Halte deine Sammlung, ihre Pflege und ihre Entwicklung übersichtlich zusammen.
+          </p>
+        </div>
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          <article className="rounded-box border border-base-300 bg-base-100/70 p-5">
+            <h3 className="text-lg font-semibold">Sammlung verwalten</h3>
+            <p className="mt-2 text-sm leading-relaxed text-base-content/70">
+              Erfasse deine Bonsai mit ihren wichtigsten Eigenschaften und finde jeden Baum schnell wieder.
+            </p>
+          </article>
+          <article className="rounded-box border border-base-300 bg-base-100/70 p-5">
+            <h3 className="text-lg font-semibold">Pflege dokumentieren</h3>
+            <p className="mt-2 text-sm leading-relaxed text-base-content/70">
+              Notiere Gießen, Düngen, Umtopfen und Schnitt, damit erledigte Arbeiten nachvollziehbar bleiben.
+            </p>
+          </article>
+          <article className="rounded-box border border-base-300 bg-base-100/70 p-5">
+            <h3 className="text-lg font-semibold">Entwicklung festhalten</h3>
+            <p className="mt-2 text-sm leading-relaxed text-base-content/70">
+              Ergänze Notizen und Bilder und verfolge, wie sich deine Bonsai mit der Zeit verändern.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="preise" className="homepage-section surface-card card">
         <div className="card-body gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-3xl space-y-3">
             <div className="flex flex-wrap items-center gap-3">
@@ -514,6 +559,34 @@ export default function Home({ offer }: HomeProps) {
               <button className="btn btn-primary" type="button" onClick={() => switchAuthMode("signup")}>Jetzt registrieren</button>
             )}
           </div>
+        </div>
+      </section>
+
+      <section id="faq" className="homepage-section surface-section rounded-box p-6 sm:p-8">
+        <div className="max-w-3xl space-y-3">
+          <div className="badge badge-outline">FAQ</div>
+          <h2 className="text-3xl font-bold">Häufige Fragen</h2>
+          <p className="text-base-content/70">Kurz erklärt, wie du Bonsai Tracker und das Plus-Angebot nutzen kannst.</p>
+        </div>
+        <div className="mt-6 grid gap-4 lg:grid-cols-3">
+          <article className="rounded-box border border-base-300 bg-base-100/70 p-5">
+            <h3 className="font-semibold">Was kann ich in Bonsai Tracker festhalten?</h3>
+            <p className="mt-2 text-sm leading-relaxed text-base-content/70">
+              Du kannst deine Sammlung verwalten sowie Pflegearbeiten, Notizen und Bilder zu jedem Bonsai dokumentieren.
+            </p>
+          </article>
+          <article className="rounded-box border border-base-300 bg-base-100/70 p-5">
+            <h3 className="font-semibold">Was bietet Bonsai Tracker Plus?</h3>
+            <p className="mt-2 text-sm leading-relaxed text-base-content/70">
+              Plus ergänzt Pflegepläne für passende Pflanzenarten und erzeugt daraus saisonale System-Reminder.
+            </p>
+          </article>
+          <article className="rounded-box border border-base-300 bg-base-100/70 p-5">
+            <h3 className="font-semibold">Sind Pflegepläne genaue Pflegevorgaben?</h3>
+            <p className="mt-2 text-sm leading-relaxed text-base-content/70">
+              Nein. Sie zeigen typische Zeitfenster. Prüfe vor jeder Arbeit immer den Zustand deines eigenen Baums.
+            </p>
+          </article>
         </div>
       </section>
     </main>

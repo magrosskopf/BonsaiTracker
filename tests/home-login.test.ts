@@ -132,3 +132,21 @@ test("home page explains the Plus care-plan value and its limits without a hard-
   assert.match(source, /offer\.priceLabel/);
   assert.doesNotMatch(source, /19,99/);
 });
+
+test("home page navigation links to each public information section", () => {
+  const source = readFileSync(join(repoRoot, "pages", "index.tsx"), "utf8");
+  const pricesLinkPosition = source.indexOf('href="#preise"');
+  const featuresLinkPosition = source.indexOf('href="#funktionen"');
+  const faqLinkPosition = source.indexOf('href="#faq"');
+
+  assert.match(source, /<nav[^>]+aria-label="Startseiten-Navigation"/);
+  assert.notEqual(pricesLinkPosition, -1);
+  assert.notEqual(featuresLinkPosition, -1);
+  assert.notEqual(faqLinkPosition, -1);
+  assert.ok(pricesLinkPosition < featuresLinkPosition);
+  assert.ok(featuresLinkPosition < faqLinkPosition);
+  assert.equal(source.match(/id="preise"/g)?.length, 1);
+  assert.equal(source.match(/id="funktionen"/g)?.length, 1);
+  assert.equal(source.match(/id="faq"/g)?.length, 1);
+  assert.match(source, /<nav[^>]+className="[^"]*flex-wrap/);
+});
