@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatPlusPrice, toPlusOffer } from "@/lib/billing/plus";
+import { formatPlusPrice, toPlusOffer, toSupporterOffer } from "@/lib/billing/plus";
 
 const validPrice = {
   id: "price_annual",
@@ -32,4 +32,19 @@ test("invalid or unavailable Stripe product data never yields a current offer", 
 test("unsupported recurring intervals fail closed instead of inventing billing copy", () => {
   assert.equal(toPlusOffer({ ...validPrice, recurring: { interval: "month", interval_count: 1 } }), null);
   assert.equal(toPlusOffer({ ...validPrice, currency: "usd" }), null);
+});
+
+test("Supporter accepts only the configured 5.99 EUR annual offer", () => {
+  const supporterPrice = {
+    ...validPrice,
+    id: "price_supporter",
+    unit_amount: 599,
+    product: { id: "prod_supporter", active: true, name: "Bonsai Tracker Supporter" },
+  };
+  assert.deepEqual(toSupporterOffer(supporterPrice), {
+    productName: "Bonsai Tracker Supporter",
+    priceLabel: "5,99 €",
+    billingPeriodLabel: "pro Jahr",
+  });
+  assert.equal(toSupporterOffer({ ...supporterPrice, unit_amount: 600 }), null);
 });

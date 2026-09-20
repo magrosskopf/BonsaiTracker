@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { createEntitlementPoller, stripCheckoutParams } from "@/lib/billing/checkout-return";
+import type { BillingPlan } from "@/lib/billing/plus";
 
 type ReturnPhase = "idle" | "verifying" | "processing" | "ready" | "timeout" | "cancelled" | "invalid";
 
@@ -12,10 +13,11 @@ interface CheckoutReturnNoticeProps {
   canManage: boolean;
   onManage: () => void;
   onCheckoutConfirmed?: () => void;
+  plan?: BillingPlan;
 }
 
 // See /dev/features/2026-09-09_pflegeplan-launch-experience/implementation.md - Section Code Architecture 6.
-export default function CheckoutReturnNotice({ context, checkEntitlement, canManage, onManage, onCheckoutConfirmed }: CheckoutReturnNoticeProps) {
+export default function CheckoutReturnNotice({ context, checkEntitlement, canManage, onManage, onCheckoutConfirmed, plan = "plus" }: CheckoutReturnNoticeProps) {
   const router = useRouter();
   const [phase, setPhase] = useState<ReturnPhase>("idle");
   const processed = useRef<string | null>(null);
@@ -25,8 +27,9 @@ export default function CheckoutReturnNotice({ context, checkEntitlement, canMan
   useEffect(() => {
     if (!router.isReady) return;
     const checkout = Array.isArray(router.query.checkout) ? router.query.checkout[0] : router.query.checkout;
+    const checkoutPlan: BillingPlan = (Array.isArray(router.query.plan) ? router.query.plan[0] : router.query.plan) === "supporter" ? "supporter" : "plus";
     const sessionId = Array.isArray(router.query.session_id) ? router.query.session_id[0] : router.query.session_id;
-    if (!checkout) return;
+    if (!checkout || checkoutPlan !== plan) return;
     const key = `${checkout}:${sessionId ?? ""}`;
     if (processed.current === key) return;
     processed.current = key;
@@ -46,7 +49,7 @@ export default function CheckoutReturnNotice({ context, checkEntitlement, canMan
     setPhase("verifying");
     void (async () => {
       try {
-        const response = await apiFetch(`/api/billing/checkout-session?session_id=${encodeURIComponent(sessionId)}`);
+        const response = await apiFetch(`/api/billing/checkout-session?session_id=${encodeURIComponent(sessionId)}&plan=${plan}`);
         const json = (await response.json()) as { ok: boolean; data?: { confirmed: true } };
         if (response.ok && json.ok && json.data?.confirmed) {
           onCheckoutConfirmed?.();
@@ -60,7 +63,7 @@ export default function CheckoutReturnNotice({ context, checkEntitlement, canMan
         await cleanUrl().catch(() => undefined);
       }
     })();
-  }, [onCheckoutConfirmed, router]);
+  }, [onCheckoutConfirmed, plan, router]);
 
   useEffect(() => {
     if (phase !== "processing") return;
@@ -79,11 +82,14 @@ export default function CheckoutReturnNotice({ context, checkEntitlement, canMan
   }, [phase]);
 
   if (phase === "idle") return null;
-  if (phase === "cancelled") return <div className="alert alert-info">Checkout abgebrochen. Es wurde nichts aktiviert und es wurden keine Reminder erzeugt.</div>;
+  if (phase === "cancelled") return <div className="alert alert-info">Checkout abgebrochen. Es wurde kein Abo abgeschlossen.</div>;
   if (phase === "invalid") return <div className="alert alert-warning">Der Checkout konnte nicht sicher bestätigt werden. Bitte prüfe dein Abo im Profil oder versuche es später erneut.</div>;
   if (phase === "verifying") return <div className="alert alert-info"><span className="loading loading-spinner loading-sm" />Checkout wird sicher bestätigt …</div>;
-  if (phase === "processing") return <div className="alert alert-info"><span className="loading loading-spinner loading-sm" />Zahlung bestätigt. Dein Zugang wird verarbeitet …</div>;
+  if (phase === "processing") return <div className="alert alert-info"><span className="loading loading-spinner loading-sm" />Zahlung bestätigt. Dein Abo wird verarbeitet …</div>;
   if (phase === "ready") {
+    if (plan === "supporter") {
+      return <div className="alert alert-success">Dein Supporter-Abo ist aktiv. Danke, dass du Bonsai Tracker unterstützt!</div>;
+    }
     return context === "bonsai" ? (
       <div className="alert alert-success">Zahlung bestätigt. Als Nächstes: <a className="link font-semibold" href="#pflegeplan">Pflegeplan aktivieren</a>.</div>
     ) : (

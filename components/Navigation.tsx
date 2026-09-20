@@ -10,7 +10,7 @@ export const navigationItems = [
   { href: "/profile", label: "Profil" },
 ];
 
-export const hiddenRoutes = new Set(["/"]);
+export const hiddenRoutes = new Set(["/", "/login"]);
 
 type NavigationSessionStatus = "authenticated" | "loading" | "unauthenticated";
 

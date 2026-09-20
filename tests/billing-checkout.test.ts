@@ -41,6 +41,7 @@ test("checkout idempotency changes only after the observed Stripe purchase state
   const terminal = classifyStripePurchase([session({ id: "cs_old", status: "expired" })], [{ id: "sub_old", status: "canceled", items: { data: [{ price: "price_annual" }] } }], "price_annual");
   assert.equal(buildCheckoutIdempotencyKey("user-1", first), buildCheckoutIdempotencyKey("user-1", first));
   assert.notEqual(buildCheckoutIdempotencyKey("user-1", first), buildCheckoutIdempotencyKey("user-1", terminal));
+  assert.notEqual(buildCheckoutIdempotencyKey("user-1", first, "plus"), buildCheckoutIdempotencyKey("user-1", first, "supporter"));
 });
 
 test("checkout confirmation requires a complete subscription session owned by the user", () => {
@@ -57,6 +58,14 @@ test("unrelated Stripe products do not block the Plus checkout", () => {
   assert.equal(classifyStripePurchase([unrelatedSession], [unrelatedSubscription], "price_annual").kind, "available");
 });
 
+test("Supporter and Plus purchase states stay separated by Stripe Price", () => {
+  const subscriptions = [
+    { id: "sub_supporter", status: "active", items: { data: [{ price: { id: "price_supporter" } }] } },
+  ];
+  assert.equal(classifyStripePurchase([], subscriptions, "price_supporter").kind, "subscribed");
+  assert.equal(classifyStripePurchase([], subscriptions, "price_annual").kind, "available");
+});
+
 test("Stripe checkout source includes the session proof and idempotent creation", () => {
   const source = readFileSync(join(process.cwd(), "lib", "stripe", "server.ts"), "utf8");
   assert.match(source, /session_id=\{CHECKOUT_SESSION_ID\}/);
@@ -65,4 +74,5 @@ test("Stripe checkout source includes the session proof and idempotent creation"
   assert.match(source, /has_more/);
   assert.match(source, /starting_after/);
   assert.match(source, /\/line_items/);
+  assert.match(source, /getCarePlanEntitlementSnapshot/);
 });

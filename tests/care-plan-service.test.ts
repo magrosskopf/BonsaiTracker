@@ -140,6 +140,33 @@ test("activation is blocked without entitlement and creates no reminders", async
   assert.equal(calls.created, 0);
 });
 
+test("Ficus activation requires an explicit placement and creates no reminders", async () => {
+  const { repositories, calls } = fakeRepositories({
+    active: true,
+    tree: bonsai({ care_plan_species_id: "ficus", indoor_outdoor: null as unknown as BonsaiRow["indoor_outdoor"] }),
+  });
+
+  await assert.rejects(() => activateCarePlan(repositories, "user-1", 7, now), (error) => {
+    assert.equal(error instanceof CarePlanError, true);
+    assert.equal((error as CarePlanError).code, "PLACEMENT_REQUIRED");
+    assert.match((error as CarePlanError).message, /Haltung/);
+    return true;
+  });
+  assert.equal(calls.created, 0);
+});
+
+test("Ficus uses its own reminder-rule version without changing legacy origins", async () => {
+  const { repositories, reminders } = fakeRepositories({
+    active: true,
+    tree: bonsai({ care_plan_species_id: "ficus", indoor_outdoor: "INDOOR" }),
+  });
+
+  await activateCarePlan(repositories, "user-1", 7, now);
+  assert.ok(reminders.length > 0);
+  assert.ok(reminders.every((item) => item.care_plan_version === "2026-09-15.ficus.v1"));
+  assert.ok(reminders.every((item) => item.care_plan_species_id === "ficus"));
+});
+
 test("sync is blocked when replacement is required", async () => {
   const { repositories } = fakeRepositories({
     active: true,

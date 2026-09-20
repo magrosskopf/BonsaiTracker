@@ -41,12 +41,57 @@ interface CarePlanContextResponse {
     carePlanSpeciesId: string | null;
     carePlanActive: boolean;
     species: { id: string; label: string; latinName: string } | null;
-    preview: Array<{ date: string; careType: string; title: string; note: string; ruleId: string }>;
+    profile: {
+      maturity: "LEGACY" | "DRAFT" | "REVIEWED" | "PUBLISHED";
+      displayName: string;
+      acceptedBotanicalName: string;
+      family: string;
+      freeSummary: string;
+      freeWarnings: readonly string[];
+      publishedProfileAvailable: boolean;
+      chapters?: ReadonlyArray<{ key: string; title: string; summary: string; body: readonly string[] }>;
+    } | null;
+    preview: Array<{
+      date: string;
+      careType: string;
+      title: string;
+      note: string;
+      ruleId: string;
+      details?: {
+        rationale: string;
+        observe: readonly string[];
+        preconditions: readonly string[];
+        contraindications: readonly string[];
+        steps: readonly string[];
+        aftercare: readonly string[];
+        riskLevel: "LOW" | "MEDIUM" | "HIGH";
+      };
+    }>;
     entitlementActive: boolean;
     replacementSuggested: boolean;
+    activationRequirement: string | null;
     note: string;
   };
   error?: { message: string };
+}
+
+const CARE_PROFILE_MATURITY_LABELS: Record<string, string> = {
+  LEGACY: "Basisprofil",
+  DRAFT: "In fachlicher Prüfung",
+  REVIEWED: "Fachlich geprüft",
+  PUBLISHED: "Veröffentlicht",
+};
+
+function GuidanceList({ label, items }: { label: string; items: readonly string[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-wide text-base-content/60">{label}</p>
+      <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-base-content/75">
+        {items.map((item) => <li key={item}>{item}</li>)}
+      </ul>
+    </div>
+  );
 }
 
 function InfoRow({ label, value }: { label: string; value: string | null }) {
@@ -320,7 +365,51 @@ export default function BonsaiDetailPage() {
                   />
                   {carePlan ? (
                     <>
+                      {carePlan.profile ? (
+                        <section className="rounded-2xl border border-base-300 bg-base-100/60 p-4">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                              <h3 className="font-semibold">{carePlan.profile.displayName}</h3>
+                              <p className="text-sm italic text-base-content/70">{carePlan.profile.acceptedBotanicalName} · {carePlan.profile.family}</p>
+                            </div>
+                            <span className={`badge ${carePlan.profile.publishedProfileAvailable ? "badge-success" : "badge-warning"}`}>
+                              {CARE_PROFILE_MATURITY_LABELS[carePlan.profile.maturity] ?? carePlan.profile.maturity}
+                            </span>
+                          </div>
+                          <p className="mt-3 text-sm text-base-content/80">{carePlan.profile.freeSummary}</p>
+                          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-warning-content">
+                            {carePlan.profile.freeWarnings.map((warning) => <li key={warning}>{warning}</li>)}
+                          </ul>
+                          {!carePlan.profile.publishedProfileAvailable ? (
+                            <p className="mt-3 text-sm text-base-content/65">Das vertiefte Plus-Pflegeprofil ist noch im Fachreview und wird erst nach der Veröffentlichung angezeigt.</p>
+                          ) : null}
+                        </section>
+                      ) : null}
                       <p className="text-sm text-base-content/70">{carePlan.note}</p>
+                      {carePlan.activationRequirement ? (
+                        <div className="alert alert-warning text-sm">
+                          <span>{carePlan.activationRequirement}</span>
+                          <Link href={`/bonsai/edit/${bonsai.id}`} className="link font-semibold">Haltung ergänzen</Link>
+                        </div>
+                      ) : null}
+                      {carePlan.profile?.chapters ? (
+                        <div className="space-y-3">
+                          <h3 className="font-semibold">Plus-Pflegeprofil</h3>
+                          {carePlan.profile.chapters.map((chapter) => (
+                            <details key={chapter.key} className="collapse collapse-arrow rounded-2xl border border-base-300 bg-base-100/60">
+                              <summary className="collapse-title font-medium">{chapter.title}</summary>
+                              <div className="collapse-content space-y-2 text-sm text-base-content/75">
+                                <p className="font-medium">{chapter.summary}</p>
+                                {chapter.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                              </div>
+                            </details>
+                          ))}
+                        </div>
+                      ) : carePlan.species && !carePlan.entitlementActive ? (
+                        <div className="rounded-2xl border border-primary/20 bg-primary/5 p-3 text-sm text-base-content/75">
+                          Plus vertieft veröffentlichte Profile mit Beobachtungskriterien, Voraussetzungen, Gegenanzeigen, Arbeitsschritten und Nachsorge.
+                        </div>
+                      ) : null}
                       <div className="space-y-2">
                         {carePlan.preview.map((item) => (
                           <article key={`${item.ruleId}-${item.date}`} className="rounded-2xl border border-base-300 bg-base-100/50 p-3">
@@ -332,6 +421,19 @@ export default function BonsaiDetailPage() {
                               </div>
                             </div>
                             <p className="text-sm text-base-content/70">{item.note}</p>
+                            {item.details ? (
+                              <details className="mt-3 rounded-xl bg-base-200/60 p-3">
+                                <summary className="cursor-pointer text-sm font-semibold">Entscheidungshilfe öffnen</summary>
+                                <div className="mt-3 space-y-3">
+                                  <p className="text-sm text-base-content/75">{item.details.rationale}</p>
+                                  <GuidanceList label="Beobachten" items={item.details.observe} />
+                                  <GuidanceList label="Voraussetzungen" items={item.details.preconditions} />
+                                  <GuidanceList label="Nicht durchführen wenn" items={item.details.contraindications} />
+                                  <GuidanceList label="Vorgehen" items={item.details.steps} />
+                                  <GuidanceList label="Nachsorge" items={item.details.aftercare} />
+                                </div>
+                              </details>
+                            ) : null}
                           </article>
                         ))}
                       </div>
@@ -343,7 +445,7 @@ export default function BonsaiDetailPage() {
                                 Pflegeplan ersetzen
                               </button>
                             ) : (
-                              <button className="btn btn-primary btn-sm" disabled={carePlanBusy} onClick={() => void runCarePlanAction(carePlan.carePlanActive ? "sync" : "activate")}>
+                              <button className="btn btn-primary btn-sm" disabled={carePlanBusy || Boolean(carePlan.activationRequirement)} onClick={() => void runCarePlanAction(carePlan.carePlanActive ? "sync" : "activate")}>
                                 {carePlan.carePlanActive ? "Synchronisieren" : "Pflegeplan aktivieren"}
                               </button>
                             )}

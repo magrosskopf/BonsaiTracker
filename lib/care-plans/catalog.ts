@@ -1,5 +1,5 @@
 export const CARE_PLAN_SPECIES = [
-  { id: "ficus", label: "Ficus", latinName: "Ficus microcarpa" },
+  { id: "ficus", label: "Ficus microcarpa", latinName: "Ficus microcarpa L.f." },
   { id: "chinese-elm", label: "Chinesische Ulme", latinName: "Ulmus parvifolia" },
   { id: "japanese-maple", label: "Japanischer Ahorn", latinName: "Acer palmatum" },
   { id: "juniper", label: "Wacholder", latinName: "Juniperus" },

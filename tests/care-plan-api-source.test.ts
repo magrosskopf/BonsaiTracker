@@ -10,7 +10,7 @@ function source(...path: string[]): string {
 test("checkout endpoint only creates a Stripe session and does not grant local access", () => {
   const checkout = source("pages", "api", "billing", "checkout.ts");
 
-  assert.match(checkout, /createCarePlanCheckoutSession/);
+  assert.match(checkout, /createSubscriptionCheckoutSession/);
   assert.doesNotMatch(checkout, /upsertUserEntitlement/);
   assert.doesNotMatch(checkout, /createOwnedCarePlanReminder/);
 });
@@ -23,6 +23,8 @@ test("stripe webhook disables body parser, verifies signature, and writes entitl
   assert.match(webhook, /recordStripeWebhookEvent/);
   assert.match(webhook, /upsertUserEntitlement/);
   assert.match(webhook, /stripeSubscriptionStatusGrantsCarePlan/);
+  assert.match(webhook, /getCarePlanEntitlementSnapshot/);
+  assert.doesNotMatch(webhook, /stripeSubscriptionStatusGrantsCarePlan\(subscription\.status\)/);
 });
 
 test("care-plan mutations require entitlement and reminder patches restrict system reminders", () => {
@@ -35,4 +37,12 @@ test("care-plan mutations require entitlement and reminder patches restrict syst
   assert.match(reminderHandler, /existing\.source === "CARE_PLAN"/);
   assert.match(reminderHandler, /isAllowedCarePlanPatch/);
   assert.match(v1ReminderHandler, /legacyHandler/);
+});
+
+test("care-plan API delegates response shaping to the server-side profile serializer", () => {
+  const handler = source("pages", "api", "bonsais", "[id]", "care-plan.ts");
+  const presentation = source("lib", "care-plans", "presentation.ts");
+  assert.match(handler, /serializeCarePlanContext/);
+  assert.match(presentation, /context\.entitlementActive && profilePublished/);
+  assert.match(presentation, /canAccessDetails && guidance/);
 });

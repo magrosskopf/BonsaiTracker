@@ -1,6 +1,7 @@
 import type { IndoorOutdoorOption } from "@/types/domain";
 import { getCarePlanSpecies, type CarePlanSpeciesId } from "./catalog";
-import { CARE_PLAN_RULES, CARE_PLAN_VERSION, type CarePlanCareType, type CarePlanRule } from "./rules";
+import type { CareTaskGuidance } from "./profiles";
+import { CARE_PLAN_RULES, getCarePlanRuleVersion, type CarePlanCareType, type CarePlanRule } from "./rules";
 
 export interface CarePlanPreviewItem {
   date: string;
@@ -11,6 +12,7 @@ export interface CarePlanPreviewItem {
   ruleId: string;
   speciesId: CarePlanSpeciesId;
   version: string;
+  guidance?: CareTaskGuidance;
 }
 
 export interface CarePlanPreviewInput {
@@ -31,11 +33,12 @@ function dateOnly(value: Date): string {
   return value.toISOString().slice(0, 10);
 }
 
-function normalizePlacement(value: IndoorOutdoorOption | null | undefined): "INDOOR" | "OUTDOOR" {
+function normalizePlacement(speciesId: CarePlanSpeciesId, value: IndoorOutdoorOption | null | undefined): "INDOOR" | "OUTDOOR" | null {
+  if (speciesId === "ficus" && !value) return null;
   return value === "INDOOR" ? "INDOOR" : "OUTDOOR";
 }
 
-function ruleApplies(rule: CarePlanRule, speciesId: CarePlanSpeciesId, month: number, placement: "INDOOR" | "OUTDOOR"): boolean {
+function ruleApplies(rule: CarePlanRule, speciesId: CarePlanSpeciesId, month: number, placement: "INDOOR" | "OUTDOOR" | null): boolean {
   return rule.speciesIds.includes(speciesId) && rule.months.includes(month) && (!rule.placement || rule.placement === placement);
 }
 
@@ -47,7 +50,8 @@ export function generateCarePlanPreview(input: CarePlanPreviewInput): CarePlanPr
 
   const from = input.from ? new Date(input.from) : new Date();
   const firstMonth = startOfUtcMonth(from);
-  const placement = normalizePlacement(input.indoorOutdoor);
+  const placement = normalizePlacement(species.id, input.indoorOutdoor);
+  const version = getCarePlanRuleVersion(species.id);
   const items: CarePlanPreviewItem[] = [];
 
   for (let offset = 0; offset < 12; offset += 1) {
@@ -66,7 +70,8 @@ export function generateCarePlanPreview(input: CarePlanPreviewInput): CarePlanPr
         note: rule.note,
         ruleId: rule.id,
         speciesId: species.id,
-        version: CARE_PLAN_VERSION,
+        version,
+        guidance: rule.guidance,
       });
     }
   }

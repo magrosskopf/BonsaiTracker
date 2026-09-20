@@ -54,13 +54,15 @@ wiederhergestellt.
 _Avoid_: Geloeschter Reminder, erledigter Reminder
 
 **Pflegeplan**:
-Ein artbasierter Vorschlag fuer typische Bonsai-Pflegezeitpunkte, aus dem fuer
-einen konkreten Bonsai automatisch Reminder entstehen koennen.
+Ein aus einem Pflegeprofil abgeleiteter Vorschlag fuer typische
+Bonsai-Pflegezeitpunkte, aus dem fuer einen konkreten Bonsai automatisch
+Reminder entstehen koennen.
 _Avoid_: Reminder-Vorlage, Kalender, Pflegeprofil
 
 **Pflegeplan-Vorschau**:
-Die sichtbare 12-Monats-Liste geplanter Pflegezeitpunkte fuer eine Pflanzenart;
-sie erklaert den Nutzen vor der bezahlten Aktivierung.
+Die sichtbare 12-Monats-Liste geplanter Pflegezeitpunkte aus dem zum
+Katalogeintrag passenden Pflegeprofil; sie erklaert den Nutzen vor der
+bezahlten Aktivierung.
 _Avoid_: Aktivierter Pflegeplan, versteckter Premium-Inhalt, Artenbeschreibung
 
 **Pflegeplan-Hinweis**:
@@ -109,22 +111,44 @@ System-Reminder bleiben aber nutzbar.
 _Avoid_: Geloeschter Pflegeplan, gesperrte Reminder, verlorene Premium-Daten
 
 **Pflanzenart**:
-Eine kuratierte Art-Auswahl fuer Bonsai, die als fachliche Grundlage fuer einen
-Pflegeplan dient; sie ist enger gefasst als ein beliebiger Freitext im Art-Feld.
-_Avoid_: Species-Text, botanischer Name, Sorte
+Die bestehende nutzerseitige Bezeichnung fuer die Auswahl eines
+Katalogeintrags; sie behauptet nicht, dass jeder Eintrag taxonomisch den Rang
+einer Art besitzt.
+_Avoid_: Species-Text, botanisches Taxon, Pflegeprofil
 
 **Art-Freitext**:
 Die bestehende frei eingegebene Art-Beschreibung eines Bonsai; sie dient nicht
 als Grundlage fuer Pflegeplan-Aktivierung oder automatische Arten-Erkennung.
-_Avoid_: Pflanzenart, Artenkatalog-Eintrag, Pflegeplan-Auswahl
+_Avoid_: Pflanzenart, Katalogeintrag, Pflegeplan-Auswahl
 
 **Artenkatalog**:
-Die kleine kuratierte Liste von Pflanzenarten, fuer die Bonsai Tracker einen
-Pflegeplan anbieten kann.
+Die kleine kuratierte Liste von Katalogeintraegen, fuer die Bonsai Tracker
+Pflegewissen oder einen Pflegeplan anbieten kann.
 _Avoid_: Pflanzendatenbank, botanischer Katalog, Arten-Wiki
 
+**Katalogeintrag**:
+Die stabile, vom Nutzer auswaehlbare Produktidentitaet im Artenkatalog, die eine
+botanische Einordnung mit einem passenden Pflegeprofil verbinden kann.
+_Avoid_: botanisches Taxon, Pflegeprofil, Art-Freitext
+
+**Botanisches Taxon**:
+Die fachliche Einordnung einer Pflanze mit Rang und akzeptiertem
+wissenschaftlichem Namen; ein Taxon ist nicht automatisch fein genug fuer
+gemeinsame Pflegeempfehlungen.
+_Avoid_: Pflanzenart, Pflegeprofil, Handelsname
+
+**Pflegeprofil**:
+Die redaktionell verantwortete Wissens- und Regelbasis fuer ein klar
+abgegrenztes Taxon oder eine nachweislich pflegegleiche Pflanzengruppe.
+_Avoid_: Pflegeplan, Artenbeschreibung, botanisches Taxon
+
+**Pflegevariante**:
+Eine pflegerelevante Unterteilung innerhalb eines Katalogeintrags, wenn
+unterschiedliche Methoden oder Zeitfenster getrennte Empfehlungen erfordern.
+_Avoid_: Sorte, Handelsname, frei erfundene Untergruppe
+
 **Pflegeplan-Regel**:
-Eine redaktionell gepflegte Produktregel, die fuer eine Pflanzenart einen
+Eine redaktionell gepflegte Produktregel, die fuer ein Pflegeprofil einen
 typischen Pflegezeitraum und eine Pflegeart beschreibt; sie kann allgemein oder
 fuer Indoor/Outdoor eingegrenzt sein.
 _Avoid_: Nutzerregel, Reminder-Template, Pflegehinweis, Giessplan

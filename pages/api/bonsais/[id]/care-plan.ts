@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/authz";
 import { fail, ok } from "@/lib/api/response";
 import { CarePlanError, activateCarePlan, getBonsaiCarePlanContext, replaceCarePlan, syncCarePlan } from "@/lib/care-plans/service";
 import { supabaseCarePlanRepositories } from "@/lib/care-plans/repositories";
+import { serializeCarePlanContext } from "@/lib/care-plans/presentation";
 
 const actionSchema = z.object({
   action: z.enum(["activate", "sync", "replace"]),
@@ -28,17 +29,7 @@ function failCarePlan(res: NextApiResponse, error: CarePlanError): void {
 }
 
 function mapContext(context: Awaited<ReturnType<typeof getBonsaiCarePlanContext>>) {
-  return {
-    bonsaiId: context.bonsai.id,
-    carePlanSpeciesId: context.bonsai.care_plan_species_id,
-    carePlanActive: context.bonsai.care_plan_active,
-    carePlanVersion: context.bonsai.care_plan_version,
-    species: context.species,
-    preview: context.preview,
-    entitlementActive: context.entitlementActive,
-    replacementSuggested: context.replacementSuggested,
-    note: "Pflegeplan-Termine sind typische Monatszeitpunkte. Bitte pruefe deinen Bonsai vor jeder Massnahme.",
-  };
+  return serializeCarePlanContext(context);
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void> {

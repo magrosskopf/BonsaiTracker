@@ -42,8 +42,9 @@ The Pflegeplan Paywall migration belongs in the external Supabase project at `..
 
 ## Pflegeplan Billing
 
-- Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CARE_PLAN_PRICE_ID` and `NEXT_PUBLIC_APP_URL`.
-- Configure Stripe Checkout for the monthly care-plan price and send subscription webhooks to `/api/stripe/webhook`.
+- Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CARE_PLAN_PRICE_ID`, `STRIPE_SUPPORTER_PRICE_ID` and `NEXT_PUBLIC_APP_URL`.
+- Configure Stripe Checkout with annual EUR Prices for Plus and the 5.99 EUR Supporter plan, then send subscription webhooks to `/api/stripe/webhook`.
+- Configure the Stripe Customer Portal to allow switching between the Supporter and Plus Prices; the app prevents two simultaneous app subscriptions.
 - The app treats Stripe `active` and `trialing` subscriptions as active Pflegeplan access. Other subscription states revoke generation access but keep existing system reminders visible.
 
 ## Supabase Auth

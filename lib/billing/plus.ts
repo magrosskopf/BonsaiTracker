@@ -20,6 +20,10 @@ export interface PlusOffer {
   billingPeriodLabel: "pro Jahr";
 }
 
+export type BillingPlan = "plus" | "supporter";
+
+export type BillingOffer = PlusOffer;
+
 export interface StripeCheckoutSessionSummary {
   id: string;
   status: string | null;
@@ -34,6 +38,7 @@ export interface StripeCheckoutSessionSummary {
 export interface StripeSubscriptionSummary {
   id: string;
   status: string;
+  current_period_end?: number | null;
   items: { data: Array<{ price: { id: string } | string }> };
 }
 
@@ -49,6 +54,7 @@ export interface BillingStatus {
   offer: PlusOffer | null;
   purchaseState: BillingAvailability;
   canManage: boolean;
+  canCheckout: boolean;
 }
 
 const TERMINAL_SUBSCRIPTION_STATUSES = new Set(["canceled", "incomplete_expired"]);
@@ -81,6 +87,13 @@ export function toPlusOffer(price: StripePriceLike): PlusOffer | null {
   };
 }
 
+export function toSupporterOffer(price: StripePriceLike): BillingOffer | null {
+  if (price.unit_amount !== 599) {
+    return null;
+  }
+  return toPlusOffer(price);
+}
+
 export function classifyStripePurchase(
   checkoutSessions: readonly StripeCheckoutSessionSummary[],
   subscriptions: readonly StripeSubscriptionSummary[],
@@ -106,12 +119,24 @@ export function classifyStripePurchase(
   return { kind: "available", marker };
 }
 
-export function buildCheckoutIdempotencyKey(userId: string, purchaseState: StripePurchaseState): string {
+export function buildCheckoutIdempotencyKey(userId: string, purchaseState: StripePurchaseState, plan: BillingPlan = "plus"): string {
   const safeUserId = userId.replace(/[^a-zA-Z0-9_-]/g, "-");
   const safeMarker = purchaseState.marker.replace(/[^a-zA-Z0-9:_-]/g, "-");
-  return `plus-checkout:${safeUserId}:${safeMarker}`.slice(0, 255);
+  return `${plan}-checkout:${safeUserId}:${safeMarker}`.slice(0, 255);
 }
 
 export function isCompletedCheckoutForUser(session: StripeCheckoutSessionSummary, userId: string): boolean {
   return session.status === "complete" && session.payment_status === "paid" && session.mode === "subscription" && session.metadata?.user_id === userId;
+}
+
+export function subscriptionHasPrice(subscription: StripeSubscriptionSummary, priceId: string): boolean {
+  return subscription.items.data.some((lineItem) => (typeof lineItem.price === "string" ? lineItem.price : lineItem.price.id) === priceId);
+}
+
+export function selectCarePlanSubscription(
+  subscriptions: readonly StripeSubscriptionSummary[],
+  carePlanPriceId: string,
+): StripeSubscriptionSummary | null {
+  const matching = subscriptions.filter((subscription) => subscriptionHasPrice(subscription, carePlanPriceId));
+  return matching.find((subscription) => subscription.status === "active" || subscription.status === "trialing") ?? matching[0] ?? null;
 }

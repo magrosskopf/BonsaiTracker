@@ -3,14 +3,18 @@ import type { NextApiRequest } from "next";
 import {
   buildCheckoutIdempotencyKey,
   classifyStripePurchase,
+  type BillingOffer,
+  type BillingPlan,
   type PlusOffer,
   type StripeCheckoutSessionSummary,
   type StripePriceLike,
   type StripePurchaseState,
   type StripeSubscriptionSummary,
+  selectCarePlanSubscription,
   toPlusOffer,
+  toSupporterOffer,
 } from "@/lib/billing/plus";
-import { getStripeServerConfig } from "@/lib/config/runtime";
+import { getOptionalStripeSupporterPriceId, getStripeServerConfig, getStripeSupporterPriceId } from "@/lib/config/runtime";
 
 interface StripeSession {
   id: string;
@@ -28,6 +32,10 @@ export interface StripeSubscriptionLike {
   customer: string;
   status: string;
   current_period_end?: number | null;
+}
+
+function getPriceId(plan: BillingPlan): string {
+  return plan === "supporter" ? getStripeSupporterPriceId() : getStripeServerConfig().carePlanPriceId;
 }
 
 function encodeForm(data: Record<string, string | number | null | undefined>): URLSearchParams {
@@ -74,6 +82,16 @@ export async function getCurrentPlusOffer(): Promise<PlusOffer> {
   return offer;
 }
 
+export async function getCurrentSupporterOffer(): Promise<BillingOffer> {
+  const supporterPriceId = getStripeSupporterPriceId();
+  const price = await stripeRequest<StripePriceLike>(`/prices/${encodeURIComponent(supporterPriceId)}`, { "expand[]": "product" }, "GET");
+  const offer = toSupporterOffer(price);
+  if (!offer) {
+    throw new Error("The configured Stripe Supporter Price must be an active annual 5.99 EUR subscription offer.");
+  }
+  return offer;
+}
+
 export async function createStripeCustomer(email: string | null, userId: string): Promise<string> {
   const customer = await stripeRequest<{ id: string }>("/customers", {
     email,
@@ -100,8 +118,10 @@ async function listStripeCollection<T extends { id: string }>(
   }
 }
 
-export async function getStripePurchaseState(customerId: string): Promise<StripePurchaseState> {
-  const { carePlanPriceId } = getStripeServerConfig();
+async function getStripePurchases(customerId: string): Promise<{
+  sessions: StripeCheckoutSessionSummary[];
+  subscriptions: StripeSubscriptionSummary[];
+}> {
   const [sessions, subscriptions] = await Promise.all([
     listStripeCollection<StripeCheckoutSessionSummary>("/checkout/sessions", { customer: customerId }),
     listStripeCollection<StripeSubscriptionSummary>("/subscriptions", { customer: customerId, status: "all" }),
@@ -114,7 +134,32 @@ export async function getStripePurchaseState(customerId: string): Promise<Stripe
       "GET",
     );
   }));
-  return classifyStripePurchase(sessions, subscriptions, carePlanPriceId);
+  return { sessions, subscriptions };
+}
+
+export async function getStripePurchaseState(customerId: string, plan: BillingPlan = "plus"): Promise<StripePurchaseState> {
+  const { sessions, subscriptions } = await getStripePurchases(customerId);
+  return classifyStripePurchase(sessions, subscriptions, getPriceId(plan));
+}
+
+export async function getStripeBillingOverview(customerId: string, plan: BillingPlan): Promise<{
+  purchaseState: StripePurchaseState;
+  canCheckout: boolean;
+}> {
+  const { sessions, subscriptions } = await getStripePurchases(customerId);
+  const plusPriceId = getStripeServerConfig().carePlanPriceId;
+  const supporterPriceId = getOptionalStripeSupporterPriceId();
+  const purchaseState = classifyStripePurchase(sessions, subscriptions, getPriceId(plan));
+  const appStates = [classifyStripePurchase(sessions, subscriptions, plusPriceId)];
+  if (supporterPriceId) {
+    appStates.push(classifyStripePurchase(sessions, subscriptions, supporterPriceId));
+  }
+  return { purchaseState, canCheckout: appStates.every((state) => state.kind === "available") };
+}
+
+export async function getCarePlanEntitlementSnapshot(customerId: string): Promise<StripeSubscriptionSummary | null> {
+  const subscriptions = await listStripeCollection<StripeSubscriptionSummary>("/subscriptions", { customer: customerId, status: "all" });
+  return selectCarePlanSubscription(subscriptions, getStripeServerConfig().carePlanPriceId);
 }
 
 export async function retrieveCheckoutSession(sessionId: string): Promise<StripeCheckoutSessionSummary> {
@@ -127,20 +172,33 @@ export async function createCarePlanCheckoutSession(input: {
   bonsaiId?: number | null;
   purchaseState: StripePurchaseState;
 }): Promise<StripeSession> {
-  const { appUrl, carePlanPriceId } = getStripeServerConfig();
+  return createSubscriptionCheckoutSession({ ...input, plan: "plus" });
+}
+
+export async function createSubscriptionCheckoutSession(input: {
+  userId: string;
+  customerId: string;
+  plan: BillingPlan;
+  bonsaiId?: number | null;
+  purchaseState: StripePurchaseState;
+}): Promise<StripeSession> {
+  const { appUrl } = getStripeServerConfig();
+  const priceId = getPriceId(input.plan);
   const contextPath = input.bonsaiId ? `/bonsai/${input.bonsaiId}` : "/profile";
   return stripeRequest<StripeSession>("/checkout/sessions", {
     mode: "subscription",
     customer: input.customerId,
-    "line_items[0][price]": carePlanPriceId,
+    "line_items[0][price]": priceId,
     "line_items[0][quantity]": 1,
-    success_url: `${appUrl}${contextPath}?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${appUrl}${contextPath}?checkout=cancelled`,
+    success_url: `${appUrl}${contextPath}?checkout=success&plan=${input.plan}&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${appUrl}${contextPath}?checkout=cancelled&plan=${input.plan}`,
     "metadata[user_id]": input.userId,
-    "metadata[price_id]": carePlanPriceId,
+    "metadata[price_id]": priceId,
+    "metadata[plan]": input.plan,
     "metadata[bonsai_id]": input.bonsaiId ?? null,
     "subscription_data[metadata][user_id]": input.userId,
-  }, "POST", buildCheckoutIdempotencyKey(input.userId, input.purchaseState));
+    "subscription_data[metadata][plan]": input.plan,
+  }, "POST", buildCheckoutIdempotencyKey(input.userId, input.purchaseState, input.plan));
 }
 
 export async function createCustomerPortalSession(customerId: string): Promise<StripeSession> {

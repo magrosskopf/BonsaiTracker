@@ -9,6 +9,10 @@ function readRequiredEnv(name: string): string {
   return value;
 }
 
+function readOptionalEnv(name: string): string | null {
+  return process.env[name]?.trim() || null;
+}
+
 function assertUrl(name: string, value: string): void {
   try {
     new URL(value);
@@ -102,4 +106,17 @@ export function getStripeServerConfig(): {
     throw new Error("STRIPE_CARE_PLAN_PRICE_ID must be an active recurring Stripe Price ID.");
   }
   return { secretKey, webhookSecret, carePlanPriceId, appUrl: getAppUrl() };
+}
+
+export function getStripeSupporterPriceId(): string {
+  const supporterPriceId = readRequiredEnv("STRIPE_SUPPORTER_PRICE_ID");
+  if (!supporterPriceId.startsWith("price_")) {
+    throw new Error("STRIPE_SUPPORTER_PRICE_ID must be an active recurring Stripe Price ID.");
+  }
+  return supporterPriceId;
+}
+
+export function getOptionalStripeSupporterPriceId(): string | null {
+  const supporterPriceId = readOptionalEnv("STRIPE_SUPPORTER_PRICE_ID");
+  return supporterPriceId?.startsWith("price_") ? supporterPriceId : null;
 }

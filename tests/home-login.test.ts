@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
+import { AUTH_REQUIRED_REDIRECT } from "@/lib/auth/use-require-auth";
 import {
   AUTH_CALLBACK_PATH,
   EMAIL_PASSWORD_LOGIN_LABEL,
@@ -14,13 +15,14 @@ import {
   getForwardedAuthCallbackPath,
   getGoogleLoginLabel,
   getAuthModeTitle,
+  getRequestedAuthMode,
   normalizeAuthEmail,
   validatePasswordSignup,
-} from "@/pages/index";
+} from "@/pages/login";
 
 const repoRoot = process.cwd();
 
-test("home page exposes Google and email/password as standard auth options", () => {
+test("login page exposes Google and email/password as standard auth options", () => {
   assert.deepEqual(GOOGLE_LOGIN_LABELS, {
     login: "Mit Google anmelden",
     signup: "Mit Google registrieren",
@@ -33,18 +35,18 @@ test("home page exposes Google and email/password as standard auth options", () 
   assert.equal(PASSWORD_RESET_LABEL, "Passwort vergessen?");
 });
 
-test("home page keeps Magic Link wording as fallback instead of primary email CTA", () => {
+test("login page keeps Magic Link wording as fallback instead of primary email CTA", () => {
   assert.equal(MAGIC_LINK_FALLBACK_LABEL, "Login-Link per E-Mail senden");
   assert.notEqual(MAGIC_LINK_FALLBACK_LABEL, EMAIL_PASSWORD_LOGIN_LABEL);
 });
 
-test("home page builds Supabase auth callback URLs from the current origin", () => {
+test("login page builds Supabase auth callback URLs from the current origin", () => {
   assert.equal(AUTH_CALLBACK_PATH, "/auth/callback");
   assert.equal(getAuthCallbackUrl("http://localhost:3000"), "http://localhost:3000/auth/callback");
   assert.equal(getAuthCallbackUrl("http://localhost:3000/"), "http://localhost:3000/auth/callback");
 });
 
-test("home page forwards misplaced Supabase auth callback codes to the callback route", () => {
+test("login page forwards misplaced Supabase auth callback codes to the callback route", () => {
   assert.equal(getForwardedAuthCallbackPath({}), null);
   assert.equal(getForwardedAuthCallbackPath({ code: "oauth-code" }), "/auth/callback?code=oauth-code");
   assert.equal(
@@ -53,7 +55,7 @@ test("home page forwards misplaced Supabase auth callback codes to the callback 
   );
 });
 
-test("home page maps known auth errors to actionable messages", () => {
+test("login page maps known auth errors to actionable messages", () => {
   const accessDeniedMessage = getAuthErrorMessage("AccessDenied") ?? "";
   assert.match(accessDeniedMessage, /Zugriff wurde abgelehnt/);
   assert.doesNotMatch(accessDeniedMessage, /Beta|Warteliste|Whitelist|Freigabe/i);
@@ -63,24 +65,31 @@ test("home page maps known auth errors to actionable messages", () => {
   assert.equal(getAuthErrorMessage(["AccessDenied"]), getAuthErrorMessage("AccessDenied"));
 });
 
-test("home page normalizes auth email before Supabase calls", () => {
+test("login page normalizes auth email before Supabase calls", () => {
   assert.equal(normalizeAuthEmail("  USER@Example.COM "), "user@example.com");
 });
 
-test("home page validates email/password signup passwords client-side", () => {
+test("login page validates email/password signup passwords client-side", () => {
   assert.match(validatePasswordSignup("1234567", "1234567") ?? "", /mindestens 8 Zeichen/);
   assert.match(validatePasswordSignup("12345678", "abcdefgh") ?? "", /stimmen nicht/);
   assert.equal(validatePasswordSignup("12345678", "12345678"), null);
 });
 
-test("home page exposes stable titles for auth modes", () => {
+test("login page exposes stable titles for auth modes", () => {
   assert.equal(getAuthModeTitle("login"), EMAIL_PASSWORD_LOGIN_LABEL);
   assert.equal(getAuthModeTitle("signup"), EMAIL_PASSWORD_SIGNUP_LABEL);
   assert.equal(getAuthModeTitle("reset"), "Passwort zurücksetzen");
 });
 
-test("home page uses direct Supabase auth calls without signup precheck", () => {
-  const source = readFileSync(join(repoRoot, "pages", "index.tsx"), "utf8");
+test("login page opens registration only for the explicit signup mode", () => {
+  assert.equal(getRequestedAuthMode("signup"), "signup");
+  assert.equal(getRequestedAuthMode(["signup"]), "signup");
+  assert.equal(getRequestedAuthMode(undefined), "login");
+  assert.equal(getRequestedAuthMode("reset"), "login");
+});
+
+test("login page uses direct Supabase auth calls without signup precheck", () => {
+  const source = readFileSync(join(repoRoot, "pages", "login.tsx"), "utf8");
 
   assert.match(source, /signInWithPassword/);
   assert.match(source, /signUp/);
@@ -91,8 +100,8 @@ test("home page uses direct Supabase auth calls without signup precheck", () => 
   assert.doesNotMatch(source, /Warteliste|Whitelist|Beta-Zugang|geschlossene Beta|Freigabe/);
 });
 
-test("home page places Google action below auth mode switch", () => {
-  const source = readFileSync(join(repoRoot, "pages", "index.tsx"), "utf8");
+test("login page places Google action below auth mode switch", () => {
+  const source = readFileSync(join(repoRoot, "pages", "login.tsx"), "utf8");
   const switchPosition = source.indexOf('className="join grid grid-cols-2"');
   const googlePosition = source.indexOf("getGoogleLoginLabel(authMode)");
 
@@ -101,8 +110,8 @@ test("home page places Google action below auth mode switch", () => {
   assert.ok(switchPosition < googlePosition);
 });
 
-test("home page uses a consistent auth field layout for email and password inputs", () => {
-  const source = readFileSync(join(repoRoot, "pages", "index.tsx"), "utf8");
+test("login page uses a consistent auth field layout for email and password inputs", () => {
+  const source = readFileSync(join(repoRoot, "pages", "login.tsx"), "utf8");
 
   assert.match(source, /function AuthField/);
   assert.match(source, /input input-bordered input-lg w-full/);
@@ -118,6 +127,19 @@ test("waitlist page is no longer part of the app surface", () => {
   assert.equal(existsSync(join(repoRoot, "pages", "waitlist.tsx")), false);
   assert.equal(source.includes('href="/waitlist"'), false);
   assert.equal(source.includes("WaitlistRequestForm"), false);
+});
+
+test("home page keeps marketing and authentication on separate routes", () => {
+  const homeSource = readFileSync(join(repoRoot, "pages", "index.tsx"), "utf8");
+  const loginSource = readFileSync(join(repoRoot, "pages", "login.tsx"), "utf8");
+
+  assert.doesNotMatch(homeSource, /signInWithPassword|signInWithOAuth|resetPasswordForEmail/);
+  assert.doesNotMatch(homeSource, /Anmelden oder Konto erstellen/);
+  assert.match(homeSource, /href="\/login"/);
+  assert.match(homeSource, /href="\/login\?mode=signup"/);
+  assert.match(loginSource, /Anmelden oder Konto erstellen/);
+  assert.match(loginSource, /href="\/"/);
+  assert.equal(AUTH_REQUIRED_REDIRECT, "/login");
 });
 
 test("home page explains the Plus care-plan value and its limits without a hard-coded price", () => {

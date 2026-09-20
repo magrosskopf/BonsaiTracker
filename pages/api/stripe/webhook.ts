@@ -3,6 +3,7 @@ import { CARE_PLAN_FEATURE, stripeSubscriptionStatusGrantsCarePlan } from "@/lib
 import { fail, ok } from "@/lib/api/response";
 import {
   currentPeriodEndFromStripe,
+  getCarePlanEntitlementSnapshot,
   readRawBody,
   verifyStripeWebhookSignature,
   type StripeSubscriptionLike,
@@ -43,28 +44,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   const event = JSON.parse(rawBody.toString("utf8")) as StripeWebhookEvent;
-  const isNewEvent = await recordStripeWebhookEvent(event.id, event.type);
-  if (!isNewEvent) {
-    ok(res, { received: true, duplicate: true });
-    return;
-  }
-
   if (isSubscriptionEvent(event.type)) {
     const subscription = event.data.object as StripeSubscriptionLike;
     const customer = await getStripeCustomerByCustomerId(subscription.customer);
     if (customer) {
+      const carePlanSubscription = await getCarePlanEntitlementSnapshot(subscription.customer);
       await upsertUserEntitlement({
         user_id: customer.user_id,
         feature: CARE_PLAN_FEATURE,
-        active: stripeSubscriptionStatusGrantsCarePlan(subscription.status),
+        active: stripeSubscriptionStatusGrantsCarePlan(carePlanSubscription?.status),
         source: "stripe",
         stripe_customer_id: subscription.customer,
-        stripe_subscription_id: subscription.id,
-        stripe_subscription_status: subscription.status,
-        current_period_end: currentPeriodEndFromStripe(subscription.current_period_end),
+        stripe_subscription_id: carePlanSubscription?.id ?? null,
+        stripe_subscription_status: carePlanSubscription?.status ?? null,
+        current_period_end: currentPeriodEndFromStripe(carePlanSubscription?.current_period_end),
         updated_at: new Date().toISOString(),
       });
     }
+  }
+
+  const isNewEvent = await recordStripeWebhookEvent(event.id, event.type);
+  if (!isNewEvent) {
+    ok(res, { received: true, duplicate: true });
+    return;
   }
 
   ok(res, { received: true });

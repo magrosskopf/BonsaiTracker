@@ -1,7 +1,7 @@
 export type CheckoutQuery = Record<string, string | string[] | undefined>;
 
 export function stripCheckoutParams(query: CheckoutQuery): CheckoutQuery {
-  const { checkout: _checkout, session_id: _sessionId, ...remaining } = query;
+  const { checkout: _checkout, session_id: _sessionId, plan: _plan, ...remaining } = query;
   return remaining;
 }
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useState } from "react";
 import { getBrowserSupabaseClient } from "@/lib/supabase/browser";
-import { validatePasswordSignup } from "@/pages/index";
+import { validatePasswordSignup } from "@/pages/login";
 
 export const RESET_PASSWORD_SUBMIT_LABEL = "Passwort speichern";
 export const RESET_PASSWORD_SUCCESS_REDIRECT = "/dashboard";
@@ -85,7 +85,7 @@ export default function ResetPasswordPage() {
               {RESET_PASSWORD_SUBMIT_LABEL}
             </button>
           </form>
-          <Link className="btn btn-ghost" href="/">
+          <Link className="btn btn-ghost" href="/login">
             Neue Reset-E-Mail anfordern
           </Link>
         </div>

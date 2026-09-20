@@ -67,8 +67,8 @@ export function shouldShowMissingCallbackCodeError(query: CallbackQuery): boolea
   return !getCallbackStartPageError(query) && !getCallbackCode(query);
 }
 
-export function getStartPageAuthErrorUrl(errorCode: string): string {
-  return `/?error=${encodeURIComponent(errorCode)}`;
+export function getLoginPageAuthErrorUrl(errorCode: string): string {
+  return `/login?error=${encodeURIComponent(errorCode)}`;
 }
 
 export function getCallbackCleanPath(): string {
@@ -87,7 +87,7 @@ export default function AuthCallbackPage() {
 
     const startPageError = getCallbackStartPageError(router.query);
     if (startPageError) {
-      void router.replace(getStartPageAuthErrorUrl(startPageError));
+      void router.replace(getLoginPageAuthErrorUrl(startPageError));
       return;
     }
 

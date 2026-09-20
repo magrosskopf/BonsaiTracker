@@ -2,18 +2,17 @@
 
 ## Pflicht vor jeder Aufgabe
 
-Lies immer zuerst [workflows/README.md](/work/workflows/README.md).
+Lies zuerst [workflows/README.md](workflows/README.md). Waehle dort Risikoklasse und den kleinsten sicheren Pruefumfang.
 
-Nutze danach zwingend den dort passenden Workflow und folge ihm vollstaendig:
+Nur fuer Standard- und Hochrisiko-Aufgaben wird danach genau der passende Spezialworkflow gelesen:
 
-- Feature, Aenderung, Bugfix: [workflows/feature-development.md](/work/workflows/feature-development.md)
-- Produktionsproblem, akuter Fix: [workflows/hot-fix.md](/work/workflows/hot-fix.md)
-- Refactoring, strukturelle Verbesserung mit Tests: [workflows/refactoring.md](/work/workflows/refactoring.md)
+- Feature, Aenderung, Bugfix: [workflows/feature-development.md](workflows/feature-development.md)
+- Produktionsproblem, akuter Fix: [workflows/hot-fix.md](workflows/hot-fix.md)
+- Refactoring, strukturelle Verbesserung mit Tests: [workflows/refactoring.md](workflows/refactoring.md)
 
 ## Arbeitsregel
 
-Ohne vorherige Workflow-Auswahl wird keine Aufgabe begonnen. Bei Unsicherheit entscheidet `workflows/README.md`.
-Wenn die Zuordnung trotzdem unklar bleibt, wird standardmaessig [workflows/feature-development.md](/work/workflows/feature-development.md) verwendet.
+Kleine, eindeutige Aufgaben nutzen den Fast Path aus `workflows/README.md` ohne eigene Spec- oder Planpflicht. Bei verbleibender Unsicherheit wird [workflows/feature-development.md](workflows/feature-development.md) verwendet. Nicht passende Workflows werden nicht eingelesen.
 
 `workflows/` ist zentral vorgegeben und wird nicht geaendert, ausser die Aufgabe verlangt das explizit.
 
@@ -25,9 +24,11 @@ Wenn die Zuordnung trotzdem unklar bleibt, wird standardmaessig [workflows/featu
 - Datenmodell: `supabase/migrations/`, generierte Typen in `types/supabase.ts`
 - Tests: `tests/`
 
-## Nuetzliche Checks
+## Verfuegbare Checks
 
 - Tests: `npm test`
 - DB-Tests: `npm run test:db`
 - Typecheck: `npm run typecheck`
 - Build: `npm run build`
+
+Diese Befehle sind keine pauschale Pflicht. Nutze die risikobasierte Verifikationsmatrix aus `workflows/README.md`.

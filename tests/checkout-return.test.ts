@@ -33,7 +33,7 @@ class FakeClock {
 }
 
 test("checkout query cleanup preserves unrelated parameters", () => {
-  assert.deepEqual(stripCheckoutParams({ checkout: "success", session_id: "cs_1", tab: "care", filter: ["a", "b"] }), {
+  assert.deepEqual(stripCheckoutParams({ checkout: "success", session_id: "cs_1", plan: "supporter", tab: "care", filter: ["a", "b"] }), {
     tab: "care",
     filter: ["a", "b"],
   });

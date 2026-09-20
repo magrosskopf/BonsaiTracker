@@ -3,11 +3,11 @@ import type { IndoorOutdoorOption } from "@/types/domain";
 import { getCarePlanSpecies, isCarePlanSpeciesId } from "./catalog";
 import { CARE_PLAN_FEATURE, type CarePlanEntitlement } from "./entitlements";
 import { generateCarePlanPreview, type CarePlanPreviewItem } from "./generate";
-import { CARE_PLAN_VERSION } from "./rules";
+import { getCarePlanRuleVersion } from "./rules";
 
 export class CarePlanError extends Error {
   constructor(
-    public code: "NOT_FOUND" | "SPECIES_REQUIRED" | "INVALID_SPECIES" | "ENTITLEMENT_REQUIRED",
+    public code: "NOT_FOUND" | "SPECIES_REQUIRED" | "INVALID_SPECIES" | "PLACEMENT_REQUIRED" | "ENTITLEMENT_REQUIRED",
     message: string,
   ) {
     super(message);
@@ -97,15 +97,24 @@ async function getOwnedContext(
     bonsai.care_plan_active &&
       bonsai.care_plan_species_id &&
       species &&
-      (bonsai.care_plan_version !== CARE_PLAN_VERSION ||
+      (bonsai.care_plan_version !== getCarePlanRuleVersion(species.id) ||
         existingCarePlanReminders.some(
           (reminder) =>
             (reminder.status === "PENDING" || reminder.status === "SNOOZED") &&
-            (reminder.care_plan_species_id !== species.id || reminder.care_plan_version !== CARE_PLAN_VERSION),
+            (reminder.care_plan_species_id !== species.id || reminder.care_plan_version !== getCarePlanRuleVersion(species.id)),
         )),
   );
 
   return { bonsai, species, preview, entitlementActive, replacementSuggested };
+}
+
+function assertActivationRequirements(context: CarePlanContext): void {
+  if (context.species?.id === "ficus" && !context.bonsai.indoor_outdoor) {
+    throw new CarePlanError(
+      "PLACEMENT_REQUIRED",
+      "Bitte lege zuerst die Haltung deines Ficus als indoor, outdoor oder wechselnd fest, damit der Pflegeplan keine falsche Standortannahme trifft.",
+    );
+  }
 }
 
 async function assertEntitlement(repositories: CarePlanServiceRepositories, userId: string): Promise<void> {
@@ -171,10 +180,11 @@ export async function activateCarePlan(
 ): Promise<{ created: number }> {
   const context = await getOwnedContext(repositories, userId, bonsaiId, now, true);
   await assertEntitlement(repositories, userId);
+  assertActivationRequirements(context);
   const created = await createMissingReminders(repositories, userId, bonsaiId, context.preview);
   await repositories.setBonsaiCarePlanState(userId, bonsaiId, {
     care_plan_active: true,
-    care_plan_version: CARE_PLAN_VERSION,
+    care_plan_version: getCarePlanRuleVersion(context.species!.id),
     care_plan_activated_at: now.toISOString(),
     care_plan_replaced_at: null,
   });
@@ -189,6 +199,7 @@ export async function syncCarePlan(
 ): Promise<{ created: number }> {
   const context = await getOwnedContext(repositories, userId, bonsaiId, now, true);
   await assertEntitlement(repositories, userId);
+  assertActivationRequirements(context);
   if (context.replacementSuggested) {
     throw new CarePlanError("INVALID_SPECIES", "Bitte ersetze den Pflegeplan explizit, bevor du synchronisierst.");
   }
@@ -203,14 +214,16 @@ export async function replaceCarePlan(
 ): Promise<{ cancelled: number; created: number }> {
   const context = await getOwnedContext(repositories, userId, bonsaiId, now, true);
   await assertEntitlement(repositories, userId);
+  assertActivationRequirements(context);
+  const ruleVersion = getCarePlanRuleVersion(context.species!.id);
   const cancelled = await repositories.cancelOpenCarePlanReminders(userId, bonsaiId, {
     speciesId: context.species!.id,
-    version: CARE_PLAN_VERSION,
+    version: ruleVersion,
   });
   const created = await createMissingReminders(repositories, userId, bonsaiId, context.preview);
   await repositories.setBonsaiCarePlanState(userId, bonsaiId, {
     care_plan_active: true,
-    care_plan_version: CARE_PLAN_VERSION,
+    care_plan_version: ruleVersion,
     care_plan_replaced_at: now.toISOString(),
   });
   return { cancelled, created };

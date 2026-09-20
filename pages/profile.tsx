@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import CheckoutReturnNotice from "@/components/CheckoutReturnNotice";
 import PlusOfferCard from "@/components/PlusOfferCard";
+import SupporterOfferCard from "@/components/SupporterOfferCard";
 import { apiFetch } from "@/lib/api/client";
 import { useRequireAuth } from "@/lib/auth/use-require-auth";
 import { useBilling } from "@/lib/billing/use-billing";
@@ -21,6 +22,7 @@ export default function Profile() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const billing = useBilling();
+  const supporterBilling = useBilling("supporter");
 
   async function refreshProfile(updateForm = false): Promise<boolean> {
     const response = await apiFetch("/api/profile/me");
@@ -43,7 +45,7 @@ export default function Profile() {
       return;
     }
 
-    void Promise.all([refreshProfile(true), billing.refreshStatus()]);
+    void Promise.all([refreshProfile(true), billing.refreshStatus(), supporterBilling.refreshStatus()]);
   }, [status]);
 
   async function saveProfile() {
@@ -82,6 +84,7 @@ export default function Profile() {
 
         {error ? <div className="alert alert-error">{error}</div> : null}
         {billing.error ? <div className="alert alert-error">{billing.error}</div> : null}
+        {supporterBilling.error ? <div className="alert alert-error">{supporterBilling.error}</div> : null}
         {success ? <div className="alert alert-success">{success}</div> : null}
         <CheckoutReturnNotice
           context="profile"
@@ -89,6 +92,14 @@ export default function Profile() {
           canManage={billing.status.canManage}
           onManage={() => void billing.openPortal()}
           onCheckoutConfirmed={billing.markCheckoutConfirmed}
+        />
+        <CheckoutReturnNotice
+          context="profile"
+          plan="supporter"
+          checkEntitlement={async () => (await supporterBilling.refreshStatus())?.purchaseState === "subscribed"}
+          canManage={supporterBilling.status.canManage}
+          onManage={() => void supporterBilling.openPortal()}
+          onCheckoutConfirmed={supporterBilling.markCheckoutConfirmed}
         />
 
         <section className="surface-card card">
@@ -126,6 +137,20 @@ export default function Profile() {
           </div>
         </section>
 
+        {!profile?.carePlanEntitlement.active ? (
+          <section className="surface-card card">
+            <div className="card-body gap-4">
+              <h2 className="card-title">Freiwillig unterstützen</h2>
+              <SupporterOfferCard
+                {...supporterBilling.status}
+                busy={supporterBilling.busy}
+                onCheckout={() => void supporterBilling.startCheckout()}
+                onManage={() => void supporterBilling.openPortal()}
+              />
+            </div>
+          </section>
+        ) : null}
+
         <section className="surface-card card">
           <div className="card-body gap-4">
             <h2 className="card-title">{billing.status.offer?.productName ?? "Bonsai Tracker Plus"}</h2>
@@ -133,7 +158,7 @@ export default function Profile() {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="space-y-1">
                   <p className="font-semibold text-success">Dein Plus-Zugang ist aktiv.</p>
-                  <p className="text-sm text-base-content/70">Jährliche Abrechnung · Pflegeplan mit automatischen System-Remindern enthalten</p>
+                  <p className="text-sm text-base-content/70">Jährliche Abrechnung · veröffentlichte Pflegeprofile mit Entscheidungshilfen und automatische System-Reminder</p>
                 {profile?.carePlanEntitlement.currentPeriodEnd ? (
                   <p className="text-sm text-base-content/60">
                     Aktuelle Periode bis {new Date(profile.carePlanEntitlement.currentPeriodEnd).toLocaleDateString("de-DE")}

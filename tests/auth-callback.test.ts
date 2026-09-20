@@ -9,7 +9,7 @@ import {
   getCallbackStartPageError,
   getCallbackSuccessRedirect,
   getFirstQueryValue,
-  getStartPageAuthErrorUrl,
+  getLoginPageAuthErrorUrl,
   isRecoveryCallback,
   shouldShowMissingCallbackCodeError,
 } from "@/pages/auth/callback";
@@ -34,10 +34,10 @@ test("auth callback normalizes query values", () => {
   assert.equal(getCallbackCode({ code: ["oauth-code"] }), "oauth-code");
 });
 
-test("auth callback maps denied signup errors back to the home page", () => {
+test("auth callback maps denied signup errors back to the login page", () => {
   assert.equal(getCallbackStartPageError({ error: "access_denied" }), "AccessDenied");
   assert.equal(getCallbackStartPageError({ error_description: "User is not approved for signup" }), "AccessDenied");
-  assert.equal(getStartPageAuthErrorUrl("AccessDenied"), "/?error=AccessDenied");
+  assert.equal(getLoginPageAuthErrorUrl("AccessDenied"), "/login?error=AccessDenied");
 });
 
 test("auth callback maps configuration errors and keeps a local fallback message", () => {

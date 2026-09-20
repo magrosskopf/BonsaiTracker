@@ -1,22 +1,26 @@
 import { useState } from "react";
 import { apiFetch } from "@/lib/api/client";
-import type { BillingStatus } from "@/lib/billing/plus";
+import type { BillingPlan, BillingStatus } from "@/lib/billing/plus";
 
-const EMPTY_BILLING_STATUS: BillingStatus = { offer: null, purchaseState: "unavailable", canManage: false };
+const EMPTY_BILLING_STATUS: BillingStatus = { offer: null, purchaseState: "unavailable", canManage: false, canCheckout: false };
 
-export function useBilling() {
+export function useBilling(plan: BillingPlan = "plus") {
   const [status, setStatus] = useState<BillingStatus>(EMPTY_BILLING_STATUS);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function refreshStatus(): Promise<void> {
+  async function refreshStatus(): Promise<BillingStatus | null> {
     try {
-      const response = await apiFetch("/api/billing/status");
+      const response = await apiFetch(`/api/billing/status?plan=${plan}`);
       const json = (await response.json()) as { ok: boolean; data?: BillingStatus };
-      if (response.ok && json.ok && json.data) setStatus(json.data);
+      if (response.ok && json.ok && json.data) {
+        setStatus(json.data);
+        return json.data;
+      }
     } catch {
       setStatus(EMPTY_BILLING_STATUS);
     }
+    return null;
   }
 
   async function startCheckout(bonsaiId?: number): Promise<void> {
@@ -26,7 +30,7 @@ export function useBilling() {
       const response = await apiFetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(bonsaiId ? { bonsaiId } : {}),
+        body: JSON.stringify({ plan, ...(bonsaiId ? { bonsaiId } : {}) }),
       });
       const json = (await response.json()) as {
         ok: boolean;
