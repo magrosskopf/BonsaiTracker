@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { GetServerSideProps } from "next";
 import { useAuth } from "@/components/AuthProvider";
 import type { PlusOffer } from "@/lib/billing/plus";
+import { seoLandingPages } from "@/lib/seo-landing-pages";
 
 interface HomeProps {
   offer: PlusOffer | null;
@@ -37,6 +38,9 @@ export default function Home({ offer, supporterOffer }: HomeProps) {
         </a>
         <a className="btn btn-ghost btn-sm" href="#funktionen">
           Funktionen
+        </a>
+        <a className="btn btn-ghost btn-sm" href="#einsatzbereiche">
+          Einsatzbereiche
         </a>
         <a className="btn btn-ghost btn-sm" href="#faq">
           FAQ
@@ -106,6 +110,29 @@ export default function Home({ offer, supporterOffer }: HomeProps) {
               Ergänze Notizen und Bilder und verfolge, wie sich deine Bonsai mit der Zeit verändern.
             </p>
           </article>
+        </div>
+      </section>
+
+      <section id="einsatzbereiche" className="homepage-section surface-section rounded-box p-6 sm:p-8">
+        <div className="max-w-3xl space-y-3">
+          <div className="badge badge-outline">Einsatzbereiche</div>
+          <h2 className="text-3xl font-bold">So unterstützt dich Bonsai Tracker im Alltag</h2>
+          <p className="text-base-content/70">
+            Erfahre genauer, wie du deine Sammlung, Pflegearbeiten und die Entwicklung jedes Bonsais digital organisierst.
+          </p>
+        </div>
+        <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {seoLandingPages.map((page) => (
+            <Link
+              key={page.slug}
+              href={`/${page.slug}`}
+              className="rounded-box border border-base-300 bg-base-100/70 p-5 transition-transform hover:-translate-y-0.5"
+            >
+              <h3 className="text-lg font-semibold">{page.eyebrow}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-base-content/70">{page.intro}</p>
+              <p className="mt-4 text-sm font-semibold text-primary">Mehr erfahren →</p>
+            </Link>
+          ))}
         </div>
       </section>
 
