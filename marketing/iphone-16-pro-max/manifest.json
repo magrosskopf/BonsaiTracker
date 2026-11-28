@@ -1,0 +1,131 @@
+{
+  "format": {
+    "width": 1320,
+    "height": 2868,
+    "cssWidth": 440,
+    "cssHeight": 956,
+    "scale": 3
+  },
+  "fictionalData": true,
+  "imagePlaceholders": true,
+  "shots": [
+    {
+      "file": "01-sammlung.png",
+      "route": "/dashboard",
+      "scrollY": 0,
+      "width": 440,
+      "height": 956,
+      "overflow": false,
+      "brokenImages": 0
+    },
+    {
+      "file": "02-baumdetails.png",
+      "route": "/bonsai/1",
+      "scrollY": 0,
+      "width": 440,
+      "height": 956,
+      "overflow": false,
+      "brokenImages": 0
+    },
+    {
+      "file": "03-pflegehistorie.png",
+      "route": "/bonsai/1",
+      "scrollY": 3211,
+      "width": 440,
+      "height": 956,
+      "overflow": false,
+      "brokenImages": 0
+    },
+    {
+      "file": "04-bilder-und-entwicklung.png",
+      "route": "/bonsai/1",
+      "scrollY": 2337,
+      "width": 440,
+      "height": 956,
+      "overflow": false,
+      "brokenImages": 0
+    },
+    {
+      "file": "05-erinnerung-anlegen.png",
+      "route": "/reminders",
+      "scrollY": 0,
+      "width": 440,
+      "height": 956,
+      "overflow": false,
+      "brokenImages": 0
+    },
+    {
+      "file": "06-erinnerungen-liste.png",
+      "route": "/reminders",
+      "scrollY": 631,
+      "width": 440,
+      "height": 956,
+      "overflow": false,
+      "brokenImages": 0
+    },
+    {
+      "file": "07-community.png",
+      "route": "/feed",
+      "scrollY": 0,
+      "width": 440,
+      "height": 956,
+      "overflow": false,
+      "brokenImages": 0
+    },
+    {
+      "file": "08-bonsai-anlegen.png",
+      "route": "/create-bonsai",
+      "scrollY": 0,
+      "width": 440,
+      "height": 956,
+      "overflow": false,
+      "brokenImages": 0
+    },
+    {
+      "file": "09-bonsai-anlegen-beispiel.png",
+      "route": "/create-bonsai",
+      "scrollY": 0,
+      "width": 440,
+      "height": 956,
+      "overflow": false,
+      "brokenImages": 0
+    },
+    {
+      "file": "10-pflegeeintrag.png",
+      "route": "/bonsai/1/subentries",
+      "scrollY": 0,
+      "width": 440,
+      "height": 956,
+      "overflow": false,
+      "brokenImages": 0
+    },
+    {
+      "file": "11-sammlung-leer.png",
+      "route": "/dashboard",
+      "scrollY": 0,
+      "width": 440,
+      "height": 956,
+      "overflow": false,
+      "brokenImages": 0
+    },
+    {
+      "file": "12-community-leer.png",
+      "route": "/feed",
+      "scrollY": 0,
+      "width": 440,
+      "height": 956,
+      "overflow": false,
+      "brokenImages": 0
+    },
+    {
+      "file": "13-erinnerungen-leer.png",
+      "route": "/reminders",
+      "scrollY": 0,
+      "width": 440,
+      "height": 956,
+      "overflow": false,
+      "brokenImages": 0
+    }
+  ],
+  "errors": []
+}
